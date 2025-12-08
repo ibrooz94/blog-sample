@@ -1,16 +1,143 @@
 ---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { getAllPosts, getAllCategories } from "@/lib/data";
+import BlogCard from "@/components/astro/BlogCard.astro";
+import FeaturedPost from "@/components/astro/FeaturedPost.astro";
+import CategoryCard from "@/components/astro/CategoryCard.astro";
+import NewsletterForm from "@/components/svelte/NewsletterForm.svelte";
 
+// Fetch all data (cached during build)
+const allPosts = await getAllPosts();
+const categories = await getAllCategories();
+
+// Get featured and latest posts
+const featuredPost = allPosts[0] || null;
+const posts = allPosts.slice(1, 7);
 ---
 
-<html lang="en">
-	<head>
-		<meta charset="utf-8" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<meta name="viewport" content="width=device-width" />
-		<meta name="generator" content={Astro.generator} />
-		<title>Astro</title>
-	</head>
-	<body>
-		<h1>Astro</h1>
-	</body>
-</html>
+<BaseLayout>
+  <!-- Hero Section -->
+  <section
+    class="relative overflow-hidden bg-linear-to-br from-primary/10 via-background to-background py-20 md:py-32"
+  >
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 relative z-10">
+      <div class="mx-auto max-w-3xl text-center">
+        <h1
+          class="text-4xl font-bold tracking-tight sm:text-5xl md:text-6xl lg:text-7xl"
+        >
+          A Place For
+          <span
+            class="bg-linear-to-r from-primary to-primary/60 bg-clip-text text-transparent"
+          >
+            All Things HR
+          </span>
+        </h1>
+        <p class="mt-6 text-lg text-muted-foreground md:text-xl">
+          Expert insights on recruitment, employee engagement, HR technology,
+          and workplace culture. Stay ahead with the latest trends and best
+          practices.
+        </p>
+        <div class="mt-10 flex flex-col gap-4 sm:flex-row sm:justify-center">
+          <a
+            href="/blog"
+            class="inline-flex items-center justify-center rounded-lg bg-primary px-8 py-3 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
+          >
+            Explore Articles
+          </a>
+          <a
+            href="#newsletter"
+            class="inline-flex items-center justify-center rounded-lg border border-input bg-background px-8 py-3 text-sm font-medium hover:bg-accent hover:text-accent-foreground transition-colors"
+          >
+            Subscribe to Newsletter
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Decorative elements -->
+    <div class="absolute inset-0 -z-10 opacity-20">
+      <div class="absolute left-1/2 top-0 -translate-x-1/2 transform">
+        <div class="h-[600px] w-[600px] rounded-full bg-primary blur-3xl"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Featured Post -->
+  {
+    featuredPost && (
+      <section class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12 md:py-16">
+        <div class="mb-8">
+          <h2 class="text-3xl font-bold tracking-tight">Featured Article</h2>
+          <p class="mt-2 text-muted-foreground">
+            Our top pick for you this week
+          </p>
+        </div>
+        <FeaturedPost post={featuredPost} />
+      </section>
+    )
+  }
+
+  <!-- Latest Posts Grid -->
+  <section class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12 md:py-16">
+    <div class="mb-8 flex items-center justify-between">
+      <div>
+        <h2 class="text-3xl font-bold tracking-tight">Latest Articles</h2>
+        <p class="mt-2 text-muted-foreground">
+          Fresh insights and expert perspectives
+        </p>
+      </div>
+      <a href="/blog" class="text-sm font-medium text-primary hover:underline">
+        View all →
+      </a>
+    </div>
+
+    <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+      {posts.map((post) => <BlogCard post={post} />)}
+    </div>
+  </section>
+
+  <!-- Categories Section -->
+  {
+    categories && categories.length > 0 && (
+      <section id="categories" class="bg-muted/30 py-12 md:py-16">
+        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div class="mb-8 text-center">
+            <h2 class="text-3xl font-bold tracking-tight">
+              Explore by Category
+            </h2>
+            <p class="mt-2 text-muted-foreground">
+              Find articles on topics that matter to you
+            </p>
+          </div>
+
+          <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {categories.map((category) => (
+              <CategoryCard category={category} />
+            ))}
+          </div>
+        </div>
+      </section>
+    )
+  }
+
+  <!-- Newsletter Section -->
+  <section id="newsletter" class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12 md:py-16">
+    <div class="mx-auto max-w-2xl text-center">
+      <h2 class="text-3xl font-bold tracking-tight">Stay in the Loop</h2>
+      <p class="mt-4 text-lg text-muted-foreground">
+        Get the latest HR insights, trends, and best practices delivered
+        straight to your inbox.
+      </p>
+      <div class="mt-8">
+        <NewsletterForm client:load />
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  /* Add smooth scroll behavior */
+  html {
+    scroll-behavior: smooth;
+  }
+</style>

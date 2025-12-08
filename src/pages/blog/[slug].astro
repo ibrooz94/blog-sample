@@ -1,0 +1,44 @@
+---
+import BlogLayout from '@/layouts/BlogLayout.astro';
+import BlogCard from '@/components/astro/BlogCard.astro';
+import { getAllPosts, getPostBySlug, getRelatedPosts } from '@/lib/data';
+import { marked } from 'marked';
+
+export async function getStaticPaths() {
+  const posts = await getAllPosts();
+  return posts.map((post) => ({
+    params: { slug: post.slug },
+  }));
+}
+
+const { slug } = Astro.params;
+
+// Fetch the post (from cache)
+const post = await getPostBySlug(slug!);
+
+if (!post) {
+  return Astro.redirect('/404');
+}
+
+// Convert markdown to HTML
+const contentHtml = marked(post.content);
+
+// Fetch related posts (from cache)
+const relatedPosts = await getRelatedPosts(post.id, post.category?.id || '', 3);
+---
+
+<BlogLayout post={post}>
+  <Fragment set:html={contentHtml} />
+  
+  <!-- Related Posts -->
+  {relatedPosts.length > 0 && (
+    <section class="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 mt-12 sm:mt-16 border-t pt-8 sm:pt-12">
+      <h2 class="mb-6 sm:mb-8 text-2xl sm:text-3xl font-bold tracking-tight">Related Articles</h2>
+      <div class="grid gap-4 sm:gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+        {relatedPosts.map((relatedPost) => (
+          <BlogCard post={relatedPost} />
+        ))}
+      </div>
+    </section>
+  )}
+</BlogLayout>

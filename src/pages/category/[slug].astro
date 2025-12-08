@@ -1,0 +1,96 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import BlogCard from '@/components/astro/BlogCard.astro';
+import { getAllCategories, getCategoryBySlug, getPostsByCategory } from '@/lib/data';
+
+export async function getStaticPaths() {
+  const categories = await getAllCategories();
+  
+  // Debug: log what categories we're generating
+  console.log('Generating category pages for:', categories.map(c => c.slug));
+  
+  return categories.map((category) => ({
+    params: { slug: category.slug },
+  }));
+}
+
+
+const { slug } = Astro.params;
+
+// Fetch category (from cache)
+const category = await getCategoryBySlug(slug!);
+
+if (!category) {
+  return Astro.redirect('/404');
+}
+
+// Fetch posts in this category (from cache)
+const categoryPosts = await getPostsByCategory(category.id);
+---
+
+<BaseLayout 
+  title={`${category.name} - HR Blog`}
+  description={category.description || `Explore articles about ${category.name}`}
+>
+  <!-- Category Header -->
+  <section class="border-b py-8 sm:py-12 md:py-16" style={`background: linear-gradient(135deg, ${category.color}15 0%, transparent 100%)`}>
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div class="mx-auto max-w-3xl text-center">
+        <!-- Icon -->
+        <div 
+          class="mx-auto mb-6 flex h-16 sm:h-20 w-16 sm:w-20 items-center justify-center rounded-2xl text-2xl sm:text-3xl font-bold text-white shadow-lg"
+          style={`background-color: ${category.color}`}
+        >
+          {category.name.charAt(0)}
+        </div>
+
+        <!-- Title -->
+        <h1 class="mb-4 text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight">
+          {category.name}
+        </h1>
+
+        <!-- Description -->
+        {category.description && (
+          <p class="text-base sm:text-lg text-muted-foreground">
+            {category.description}
+          </p>
+        )}
+
+        <!-- Post Count -->
+        <p class="mt-4 text-xs sm:text-sm text-muted-foreground">
+          {categoryPosts.length} {categoryPosts.length === 1 ? 'article' : 'articles'}
+        </p>
+
+        <!-- Back Link -->
+        <div class="mt-6">
+          <a 
+            href="/blog"
+            class="inline-flex items-center text-xs sm:text-sm font-medium text-primary hover:underline"
+          >
+            <svg class="mr-1 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+            </svg>
+            Back to all articles
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Posts Grid -->
+  <section class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 sm:py-12 md:py-16">
+    {categoryPosts.length > 0 ? (
+      <div class="grid gap-4 sm:gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+        {categoryPosts.map((post) => (
+          <BlogCard post={post} />
+        ))}
+      </div>
+    ) : (
+      <div class="py-12 text-center">
+        <p class="text-lg text-muted-foreground">
+          No articles in this category yet. Check back soon!
+        </p>
+      </div>
+    )}
+  </section>
+</BaseLayout>

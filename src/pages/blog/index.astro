@@ -1,0 +1,145 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import BlogCard from '@/components/astro/BlogCard.astro';
+import SearchBar from '@/components/svelte/SearchBar.svelte';
+import { getAllPosts, getAllCategories } from '@/lib/data';
+
+const POSTS_PER_PAGE = 12;
+
+// Get current page from URL
+const currentPage = Number(Astro.url.searchParams.get('page')) || 1;
+const offset = (currentPage - 1) * POSTS_PER_PAGE;
+
+// Fetch all posts (cached)
+const allPosts = await getAllPosts();
+const totalPosts = allPosts.length;
+
+// Paginate
+const blogPosts = allPosts.slice(offset, offset + POSTS_PER_PAGE);
+
+// Calculate pagination
+const totalPages = Math.ceil(totalPosts / POSTS_PER_PAGE);
+
+// Fetch categories for filter
+const categories = await getAllCategories();
+---
+
+<BaseLayout 
+  title="HR Blog - Latest Articles and Insights"
+  description="Explore our collection of HR articles covering recruitment, employee engagement, compliance, and more."
+>
+  <!-- Header -->
+  <section class="border-b bg-muted/30 py-8 sm:py-12 md:py-16">
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div class="mx-auto max-w-3xl text-center">
+        <h1 class="mb-4 text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight">
+          HR Blog
+        </h1>
+        <p class="text-base sm:text-lg text-muted-foreground">
+          Expert insights, best practices, and the latest trends in human resources.
+        </p>
+        
+        <div class="mt-6 sm:mt-8">
+          <SearchBar client:load />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Categories Filter -->
+  {categories && categories.length > 0 && (
+    <section class="border-b py-4 sm:py-6">
+      <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+          <span class="text-xs sm:text-sm font-medium text-muted-foreground">Filter by:</span>
+          <a 
+            href="/blog"
+            class="rounded-full border bg-background px-3 sm:px-4 py-1.5 text-xs sm:text-sm hover:bg-accent transition-colors"
+          >
+            All
+          </a>
+          {categories.map((category) => (
+            <a 
+              href={`/category/${category.slug}`}
+              class="rounded-full border bg-background px-3 sm:px-4 py-1.5 text-xs sm:text-sm hover:bg-accent transition-colors"
+            >
+              {category.name}
+            </a>
+          ))}
+        </div>
+      </div>
+    </section>
+  )}
+
+  <!-- Posts Grid -->
+  <section class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 sm:py-12 md:py-16">
+    {blogPosts.length > 0 ? (
+      <>
+        <div class="mb-8 flex items-center justify-between">
+          <p class="text-xs sm:text-sm text-muted-foreground">
+            Showing {offset + 1}-{Math.min(offset + POSTS_PER_PAGE, totalPosts)} of {totalPosts} articles
+          </p>
+        </div>
+
+        <div class="grid gap-4 sm:gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+          {blogPosts.map((post) => (
+            <BlogCard post={post} />
+          ))}
+        </div>
+
+        <!-- Pagination -->
+        {totalPages > 1 && (
+          <div class="mt-12 flex flex-wrap items-center justify-center gap-1 sm:gap-2">
+            {/* Previous Button */}
+            {currentPage > 1 && (
+              <a 
+                href={`/blog?page=${currentPage - 1}`}
+                class="flex h-9 w-9 items-center justify-center rounded-lg border bg-background hover:bg-accent transition-colors text-sm sm:text-base"
+                aria-label="Previous page"
+              >
+                <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+                </svg>
+              </a>
+            )}
+
+            {/* Page Numbers */}
+            {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => {
+              return (
+                <a 
+                  href={page === 1 ? '/blog' : `/blog?page=${page}`}
+                  class={`flex h-9 w-9 items-center justify-center rounded-lg border transition-colors text-xs sm:text-sm ${
+                    page === currentPage 
+                      ? 'bg-primary text-primary-foreground' 
+                      : 'bg-background hover:bg-accent'
+                  }`}
+                  aria-label={`Page ${page}`}
+                  aria-current={page === currentPage ? 'page' : undefined}
+                >
+                  {page}
+                </a>
+              );
+            })}
+
+            {/* Next Button */}
+            {currentPage < totalPages && (
+              <a 
+                href={`/blog?page=${currentPage + 1}`}
+                class="flex h-9 w-9 items-center justify-center rounded-lg border bg-background hover:bg-accent transition-colors text-sm sm:text-base"
+                aria-label="Next page"
+              >
+                <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                </svg>
+              </a>
+            )}
+          </div>
+        )}
+      </>
+    ) : (
+      <div class="py-12 text-center">
+        <p class="text-lg text-muted-foreground">No articles found.</p>
+      </div>
+    )}
+  </section>
+</BaseLayout>

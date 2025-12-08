@@ -1,0 +1,257 @@
+---
+import BaseLayout from './BaseLayout.astro';
+import type { Post } from '@/types/blog';
+
+interface Props {
+  post: Post;
+}
+
+const { post } = Astro.props;
+
+// Format date
+const formatDate = (dateString: string) => {
+  const date = new Date(dateString);
+  return date.toLocaleDateString('en-US', { 
+    year: 'numeric', 
+    month: 'long', 
+    day: 'numeric' 
+  });
+};
+
+const publishedDate = post.published_at ? formatDate(post.published_at) : '';
+
+// SEO
+const seoTitle = post.seo_title || post.title;
+const seoDescription = post.seo_description || post.excerpt || '';
+const ogImage = post.featured_image || '/og-image.jpg';
+---
+
+<BaseLayout title={seoTitle} description={seoDescription} image={ogImage}>
+  <article class="py-6 sm:py-8 md:py-12">
+    <!-- Breadcrumbs -->
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 mb-4 sm:mb-6">
+      <nav class="flex flex-wrap items-center gap-1 sm:gap-2 text-xs sm:text-sm text-muted-foreground">
+        <a href="/" class="hover:text-foreground transition-colors">Home</a>
+        <span>/</span>
+        <a href="/blog" class="hover:text-foreground transition-colors">Blog</a>
+        {post.category && (
+          <>
+            <span>/</span>
+            <a 
+              href={`/category/${post.category.slug}`}
+              class="hover:text-foreground transition-colors"
+            >
+              {post.category.name}
+            </a>
+          </>
+        )}
+        <span>/</span>
+        <span class="text-foreground truncate">{post.title}</span>
+      </nav>
+    </div>
+
+    <!-- Article Header -->
+    <header class="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 mb-6 sm:mb-8">
+      {/* Category Badge */}
+      {post.category && (
+        <div class="mb-3 sm:mb-4">
+          <a 
+            href={`/category/${post.category.slug}`}
+            class="inline-flex items-center rounded-full px-3 py-1 text-xs font-medium text-white transition-transform hover:scale-105"
+            style={`background-color: ${post.category.color}`}
+          >
+            {post.category.name}
+          </a>
+        </div>
+      )}
+
+      {/* Title */}
+      <h1 class="mb-3 sm:mb-4 text-2xl sm:text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight">
+        {post.title}
+      </h1>
+
+      {/* Excerpt */}
+      {post.excerpt && (
+        <p class="mb-4 sm:mb-6 text-base sm:text-lg md:text-xl text-muted-foreground">
+          {post.excerpt}
+        </p>
+      )}
+
+      {/* Meta Info */}
+      <div class="flex flex-wrap items-center gap-2 sm:gap-4 text-xs sm:text-sm text-muted-foreground">
+        {publishedDate && (
+          <time datetime={post.published_at}>
+            {publishedDate}
+          </time>
+        )}
+        {post.read_time && (
+          <>
+            <span>•</span>
+            <span>{post.read_time} min read</span>
+          </>
+        )}
+        {post.views > 0 && (
+          <>
+            <span>•</span>
+            <span>{post.views.toLocaleString()} views</span>
+          </>
+        )}
+      </div>
+
+      {/* Author Info */}
+      {post.author && (
+        <div class="mt-4 sm:mt-6 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 rounded-lg border bg-card p-3 sm:p-4">
+          {post.author.avatar_url ? (
+            <img 
+              src={post.author.avatar_url} 
+              alt={post.author.name}
+              class="h-14 w-14 rounded-full object-cover"
+            />
+          ) : (
+            <div class="flex h-14 w-14 items-center justify-center rounded-full bg-primary/10 text-xl font-medium text-primary">
+              {post.author.name.charAt(0)}
+            </div>
+          )}
+          <div class="flex-1">
+            <p class="font-semibold">{post.author.name}</p>
+            {post.author.role && (
+              <p class="text-sm text-muted-foreground">{post.author.role}</p>
+            )}
+          </div>
+          {/* Social Links */}
+          {(post.author.twitter || post.author.linkedin) && (
+            <div class="flex gap-2">
+              {post.author.twitter && (
+                <a 
+                  href={post.author.twitter}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="text-muted-foreground hover:text-foreground transition-colors"
+                  aria-label="Twitter"
+                >
+                  <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+                  </svg>
+                </a>
+              )}
+              {post.author.linkedin && (
+                <a 
+                  href={post.author.linkedin}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="text-muted-foreground hover:text-foreground transition-colors"
+                  aria-label="LinkedIn"
+                >
+                  <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M20.5 2h-17A1.5 1.5 0 002 3.5v17A1.5 1.5 0 003.5 22h17a1.5 1.5 0 001.5-1.5v-17A1.5 1.5 0 0020.5 2zM8 19H5v-9h3zM6.5 8.25A1.75 1.75 0 118.3 6.5a1.78 1.78 0 01-1.8 1.75zM19 19h-3v-4.74c0-1.42-.6-1.93-1.38-1.93A1.74 1.74 0 0013 14.19a.66.66 0 000 .14V19h-3v-9h2.9v1.3a3.11 3.11 0 012.7-1.4c1.55 0 3.36.86 3.36 3.66z"/>
+                  </svg>
+                </a>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+    </header>
+
+    <!-- Featured Image -->
+    {post.featured_image && (
+      <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 mb-6 sm:mb-8">
+        <img 
+          src={post.featured_image} 
+          alt={post.title}
+          class="w-full rounded-xl object-cover shadow-lg"
+          style="aspect-ratio: 16/9;"
+        />
+      </div>
+    )}
+
+    <!-- Article Content -->
+    <div class="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
+      <div class="prose prose-slate mx-auto max-w-none dark:prose-invert lg:prose-lg">
+        <slot />
+      </div>
+    </div>
+
+    <!-- Tags -->
+    {post.tags && post.tags.length > 0 && (
+      <div class="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 mt-8 sm:mt-12">
+        <div class="flex flex-wrap items-center gap-1 sm:gap-2">
+          <span class="text-sm font-medium text-muted-foreground">Tags:</span>
+          {post.tags.map((tag) => (
+            <a 
+              href={`/tag/${tag.slug}`}
+              class="rounded-full border bg-background px-3 py-1 text-sm hover:bg-accent transition-colors"
+            >
+              {tag.name}
+            </a>
+          ))}
+        </div>
+      </div>
+    )}
+
+    <!-- Share Buttons -->
+    <div class="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 mt-6 sm:mt-8">
+      <div class="flex flex-wrap items-center gap-2 sm:gap-4 border-y py-4 sm:py-6">
+        <span class="text-xs sm:text-sm font-medium text-muted-foreground">Share:</span>
+        <div class="flex gap-1 sm:gap-2">
+          <button 
+            class="flex h-9 w-9 items-center justify-center rounded-lg border bg-background hover:bg-accent transition-colors"
+            onclick="window.open('https://twitter.com/intent/tweet?url=' + encodeURIComponent(window.location.href) + '&text=' + encodeURIComponent(document.title), '_blank', 'width=550,height=420')"
+            aria-label="Share on Twitter"
+          >
+            <svg class="h-4 w-4" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+            </svg>
+          </button>
+          <button 
+            class="flex h-9 w-9 items-center justify-center rounded-lg border bg-background hover:bg-accent transition-colors"
+            onclick="window.open('https://www.linkedin.com/sharing/share-offsite/?url=' + encodeURIComponent(window.location.href), '_blank', 'width=550,height=420')"
+            aria-label="Share on LinkedIn"
+          >
+            <svg class="h-4 w-4" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M20.5 2h-17A1.5 1.5 0 002 3.5v17A1.5 1.5 0 003.5 22h17a1.5 1.5 0 001.5-1.5v-17A1.5 1.5 0 0020.5 2zM8 19H5v-9h3zM6.5 8.25A1.75 1.75 0 118.3 6.5a1.78 1.78 0 01-1.8 1.75zM19 19h-3v-4.74c0-1.42-.6-1.93-1.38-1.93A1.74 1.74 0 0013 14.19a.66.66 0 000 .14V19h-3v-9h2.9v1.3a3.11 3.11 0 012.7-1.4c1.55 0 3.36.86 3.36 3.66z"/>
+            </svg>
+          </button>
+          <button 
+            class="flex h-9 w-9 items-center justify-center rounded-lg border bg-background hover:bg-accent transition-colors"
+            onclick="navigator.clipboard.writeText(window.location.href).then(() => alert('Link copied to clipboard!'))"
+            aria-label="Copy link"
+          >
+            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Author Bio (Full) -->
+    {post.author && post.author.bio && (
+      <div class="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 mt-8 sm:mt-12">
+        <div class="rounded-xl border bg-card p-4 sm:p-6 md:p-8">
+          <h3 class="mb-3 sm:mb-4 text-lg sm:text-xl font-bold">About the Author</h3>
+          <div class="flex flex-col gap-3 sm:gap-4 sm:flex-row">
+            {post.author.avatar_url ? (
+              <img 
+                src={post.author.avatar_url} 
+                alt={post.author.name}
+                class="h-20 w-20 rounded-full object-cover"
+              />
+            ) : (
+              <div class="flex h-20 w-20 items-center justify-center rounded-full bg-primary/10 text-2xl font-medium text-primary">
+                {post.author.name.charAt(0)}
+              </div>
+            )}
+            <div class="flex-1">
+              <h4 class="mb-1 text-lg font-semibold">{post.author.name}</h4>
+              {post.author.role && (
+                <p class="mb-2 text-sm text-muted-foreground">{post.author.role}</p>
+              )}
+              <p class="text-sm text-muted-foreground">{post.author.bio}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    )}
+  </article>
+</BaseLayout>
